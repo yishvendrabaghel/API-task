@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Form Submission</title>
+    <style>
+        .error-box {
+            color: #721c24;
+            background-color: #f8d7da;
+            border: 1px solid #f5c6cb;
+            padding: 10px;
+            margin-top: 15px;
+            display: none; /* Default hidden */
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body>
+
+    <h2>User Registration Form</h2>
+
+    <form id="dataForm">
+        <div>
+            <label>Name:</label><br>
+            <input type="text" id="name">
+        </div>
+        <br>
+        <div>
+            <label>Email:</label><br>
+            <input type="email" id="email">
+        </div>
+        <br>
+        <button type="submit">Submit</button>
+    </form>
+
+    <!-- Error container -->
+    <div id="errorMessage" class="error-box"></div>
+
+    <script>
+        document.getElementById('dataForm').addEventListener('submit', async function(e) {
+            e.preventDefault(); // Page reload hone se rokta hai
+            
+            const errorDiv = document.getElementById('errorMessage');
+            errorDiv.style.display = 'none'; // Clear previous error
+            errorDiv.innerText = '';
+
+            const payload = {
+                name: document.getElementById('name').value,
+                email: document.getElementById('email').value
+            };
+
+            try {
+                const response = await fetch('/submit', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const result = await response.json();
+
+                if (response.ok && result.status === 'success') {
+                    // Success: Explicitly trigger redirection
+                    window.location.href = result.redirect_url;
+                } else {
+                    // Error response (e.g. 400 or 500): DO NOT REDIRECT
+                    // Display error message directly on the same page
+                    errorDiv.innerText = result.message || 'Error occurred during submission.';
+                    errorDiv.style.display = 'block';
+                }
+            } catch (err) {
+                // Network error / Server down
+                errorDiv.innerText = 'Server down ya Network error hai. Redirection cancel.';
+                errorDiv.style.display = 'block';
+            }
+        });
+    </script>
+</body>
+</html>
