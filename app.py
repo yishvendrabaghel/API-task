@@ -6,62 +6,145 @@ from pymongo import MongoClient
 
 app = Flask(__name__)
 
-MONGO_URI = os.environ.get("MONGO_URI", "mongodb+srv://ykbskb_db_user:MGqJ1xFBSm... @cluster...")
+# ==========================================
+# MongoDB Connection
+# ==========================================
+
+MONGO_URI = "mongodb+srv://ykbskb_db_user:UALgcoPfBdAwBtAO@cluster0.cjag2pm.mongodb.net/"
 
 ca = certifi.where()
 
 try:
     client = MongoClient(MONGO_URI, tlsCAFile=ca)
-    db = client['my_database']
-    collection = db['users']
-    client.admin.command('ping')
+
+    db = client["my_database"]
+
+    # Existing collection
+    users_collection = db["users"]
+
+    # New collection for Todo Items
+    todo_collection = db["todoItems"]
+
+    client.admin.command("ping")
     print("Connected successfully to MongoDB Atlas!")
+
 except Exception as e:
     print(f"Database connection error: {e}")
 
 # ==========================================
-# Task 1: /api Route (Reads from data.json)
+# Task 1 : Read data.json
 # ==========================================
-@app.route('/api', methods=['GET'])
+
+@app.route("/api", methods=["GET"])
 def get_api_data():
     try:
-        # Get absolute path to prevent FileNotFoundError
-        json_path = os.path.join(app.root_path, 'data.json')
-        with open(json_path, 'r') as file:
+        json_path = os.path.join(app.root_path, "data.json")
+
+        with open(json_path, "r") as file:
             data = json.load(file)
+
         return jsonify(data), 200
+
     except FileNotFoundError:
-        return jsonify({"error": "data.json file nahi mili"}), 404
+        return jsonify({"error": "data.json file not found"}), 404
+
     except json.JSONDecodeError:
-        return jsonify({"error": "JSON file format invalid hai"}), 500
+        return jsonify({"error": "Invalid JSON format"}), 500
 
 
 # ==========================================
-# Task 2: MongoDB Form Routes
+# Home Page
 # ==========================================
-@app.route('/', methods=['GET'])
+
+@app.route("/", methods=["GET"])
 def index():
-    return render_template('index.html')
+    return render_template("index.html")
 
-@app.route('/submit', methods=['POST'])
+
+# ==========================================
+# Existing User Registration Route
+# ==========================================
+
+@app.route("/submit", methods=["POST"])
 def submit():
+
     try:
         data = request.get_json()
-        name = data.get('name')
-        email = data.get('email')
+
+        name = data.get("name")
+        email = data.get("email")
 
         if not name or not email:
-            return jsonify({"status": "error", "message": "All fields are required!"}), 400
+            return jsonify({
+                "status": "error",
+                "message": "All fields are required!"
+            }), 400
 
-        collection.insert_one({"name": name, "email": email})
-        return jsonify({"status": "success", "redirect_url": "/success"}), 200
+        users_collection.insert_one({
+            "name": name,
+            "email": email
+        })
+
+        return jsonify({
+            "status": "success",
+            "redirect_url": "/success"
+        }), 200
 
     except Exception as e:
-        return jsonify({"status": "error", "message": f"Database Error: {str(e)}"}), 500
+        return jsonify({
+            "status": "error",
+            "message": f"Database Error: {str(e)}"
+        }), 500
 
-@app.route('/success', methods=['GET'])
+
+# ==========================================
+# NEW ROUTE REQUIRED BY ASSIGNMENT
+# ==========================================
+
+@app.route("/submittodoitem", methods=["POST"])
+def submit_todo_item():
+
+    try:
+        data = request.get_json()
+
+        item_name = data.get("itemName")
+        item_description = data.get("itemDescription")
+
+        if not item_name or not item_description:
+            return jsonify({
+                "status": "error",
+                "message": "Item Name and Item Description are required."
+            }), 400
+
+        todo_collection.insert_one({
+            "itemName": item_name,
+            "itemDescription": item_description
+        })
+
+        return jsonify({
+            "status": "success",
+            "message": "Todo item saved successfully."
+        }), 201
+
+    except Exception as e:
+        return jsonify({
+            "status": "error",
+            "message": f"Database Error: {str(e)}"
+        }), 500
+
+
+# ==========================================
+# Success Page
+# ==========================================
+
+@app.route("/success", methods=["GET"])
 def success():
-    return render_template('success.html')
+    return render_template("success.html")
 
-if __name__ == '__main__':
+
+# ==========================================
+# Run Application
+# ==========================================
+
+if __name__ == "__main__":
     app.run(debug=True, port=5001)
