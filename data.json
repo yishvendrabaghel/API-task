@@ -1,0 +1,17 @@
+[
+  {
+    "id": 1,
+    "name": "DevOps Tooling",
+    "status": "Active"
+  },
+  {
+    "id": 2,
+    "name": "Flask Backend",
+    "status": "Running"
+  },
+  {
+    "id": 3,
+    "name": "React Frontend",
+    "status": "In Progress"
+  }
+]
